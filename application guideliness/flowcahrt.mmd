@@ -1,0 +1,80 @@
+graph TD
+    %% --- Definitions & Styling ---
+    classDef terminal fill:#dcedc8,stroke:#689f38,stroke-width:2px,rx:10,ry:10;
+    classDef process fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+    classDef decision fill:#fff4dd,stroke:#d4b46a,stroke-width:2px,rx:5,ry:5;
+    classDef storage fill:#f9f,stroke:#333,stroke-width:2px,shape:cylinder;
+    classDef subProcess fill:#f3e5f5,stroke:#8e24aa,stroke-width:2px,stroke-dasharray: 5 5;
+
+    %% --- Databases ---
+    Redis[(Redis Cache\nFAQ)]:::storage
+    VectorDB[(Vector Store\nLong-term Context)]:::storage
+    SessionDB[(Active Session\nHistory)]:::storage
+
+    %% --- The Workflow ---
+    Start([User Input]):::terminal --> IdentifyInput[/"Identify Input Type\n(Text / PDF / Image)"/]:::process
+
+    IdentifyInput --> CheckCache{{"Check Redis Cache\n(FAQ Question?)"}}:::decision
+    Redis -.-> CheckCache
+    
+    CheckCache -- Yes (Found) --> ReturnCached[/"Return Cached Response"/]:::terminal
+    
+    CheckCache -- No (Not Found) --> Preprocess["Pre-process Input & Calculate Tokens"]:::process
+    Preprocess --> CheckInputSize{{"Token Size > Context Window Limit?"}}:::decision
+
+    %% --- FLOW A: Recursive Huge File Processing ---
+    subgraph RecursiveInputFlow [Recursive Huge File Processing]
+        CheckInputSize -- Yes (Huge Input) --> SubAgentChunk["Sub-Agents: Chunk & Recursively Process"]:::subProcess
+        SubAgentChunk --> SubAgentSum["Sub-Agents: Generate Summaries of Chunks"]:::subProcess
+        SubAgentSum --> MainAgentGather["Main Agent: Gather Summaries"]:::subProcess
+        MainAgentGather --> FinalHugeResponse["Main Agent: Summarize Final Response"]:::process
+    end
+
+    %% --- FLOW B: Normal Input & Retrieval ---
+    CheckInputSize -- No (Fits Context) --> InputIntentCheck{{"Is question directly about Input file?"}}:::decision
+
+    %% B1: Direct Input Context
+    InputIntentCheck -- Yes --> UseInputContext["Use Input directly as Main Context"]:::process
+    
+    %% B2: Retrieval Needed
+    InputIntentCheck -- No --> InitRetriever["Initialize Retriever"]:::process
+    InitRetriever --> FetchChunks["Fetch Relevant Chunks from Vector Store"]:::process
+    VectorDB -.-> FetchChunks
+    FetchChunks --> CheckRetrievedSize{{"Too many chunks retrieved?"}}:::decision
+
+    %% B2.1: Recursive Retrieval Summarization
+    subgraph RecursiveRetrievalFlow [Recursive Retrieval Processing]
+        CheckRetrievedSize -- Yes --> SubAgentRetSum["Sub-Agents: Summarize Retrieved Chunks"]:::subProcess
+        SubAgentRetSum --> MainRetrieveAgg["Main Agent: Aggregate Summaries into Context"]:::subProcess
+    end
+
+    %% B2.2: Standard Retrieval Context
+    CheckRetrievedSize -- No --> UseRetrievedContext["Set Retrieved Chunks as Main Context"]:::process
+
+    %% --- FLOW C: Master LLM Core ---
+    UseInputContext --> MasterLLM
+    MainRetrieveAgg --> MasterLLM
+    UseRetrievedContext --> MasterLLM
+
+    MasterLLM["Master LLM (Reasoner)\nUses Reasoning + Main Context"]:::process --> GenerateFinalResponse[/"Generate Final Response"/]:::process
+
+    %% --- FLOW D: Output & Session Management ---
+    ReturnCached --> PresentOutput
+    FinalHugeResponse --> PresentOutput
+    GenerateFinalResponse --> PresentOutput
+
+    PresentOutput([Present Output to User]):::terminal --> UpdateHistory["Update Active Session History"]:::process
+    SessionDB -.-> UpdateHistory
+    UpdateHistory --> CheckHistoryFull{{"Is History Context near full?"}}:::decision
+
+    %% D1: Recursive History Overflow Management
+    subgraph HistoryOverflowFlow [Recursive History Management]
+        CheckHistoryFull -- Yes --> RecursiveHistSum["Recursive Flow: Summarize Session History"]:::subProcess
+        RecursiveHistSum --> SaveToVector["Save Summary to Vector Store"]:::process
+        SaveToVector --> VectorDB
+        SaveToVector --> ClearActive["Clear Active Session History"]:::process
+    end
+
+    %% D2: Continue
+    CheckHistoryFull -- No --> AwaitNext([Await Next Input]):::terminal
+    ClearActive --> AwaitNext
