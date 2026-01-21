@@ -2,6 +2,7 @@ from llama_index.core import VectorStoreIndex, StorageContext
 from llama_index.vector_stores.chroma import ChromaVectorStore
 import chromadb
 from src.core.config import settings
+from src.core.tracing import trace_retriever, trace_tool
 import os
 
 # ============================================
@@ -43,6 +44,7 @@ def get_storage_context():
     return _storage_context
 
 
+@trace_retriever(name="VectorStore: Get Index")
 def get_index():
     """Get index (creates fresh each time for ingestion compatibility)."""
     from llama_index.core import VectorStoreIndex
@@ -59,6 +61,7 @@ def get_index():
         return VectorStoreIndex.from_documents([], storage_context=storage_context)
 
 
+@trace_retriever(name="VectorStore: Get Cached Index")
 def get_cached_index():
     """Get cached index for read-only operations (fastest)."""
     global _cached_index

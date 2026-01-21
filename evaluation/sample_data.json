@@ -1,0 +1,23 @@
+{
+    "question": [
+        "What is the primary function of the RLM engine?",
+        "How does the context window work?"
+    ],
+    "answer": [
+        "The RLM engine handles reasoning and memory management.",
+        "It limits the amount of token history used for generation."
+    ],
+    "contexts": [
+        [
+            "RLM engine is responsible for reasoning...",
+            "Memory management is key component..."
+        ],
+        [
+            "The context window defines the maximum tokens..."
+        ]
+    ],
+    "ground_truth": [
+        "The RLM engine manages reasoning, logic, and memory for the agent.",
+        "The context window restricts the input size to the model's limit."
+    ]
+}

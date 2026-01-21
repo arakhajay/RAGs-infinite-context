@@ -128,16 +128,11 @@ def get_fallback_llms(fast_mode: bool = False) -> List[LLMProvider]:
     return providers
 
 
-try:
-    from langsmith import traceable
-except ImportError:
-    def traceable(name=None):
-        def decorator(func):
-            return func
-        return decorator
+# Use centralized tracing
+from src.core.tracing import trace_llm
 
 
-@traceable(name="LLM Fallback Manager (Sync)")
+@trace_llm(name="LLM Fallback Manager (Sync)")
 def completion_with_fallback(prompt: str, fast_mode: bool = False) -> str:
     """
     Attempts to get a completion with automatic fallback.
@@ -166,7 +161,7 @@ def completion_with_fallback(prompt: str, fast_mode: bool = False) -> str:
     return f"All LLM providers failed. Details: {'; '.join(errors)}"
 
 
-@traceable(name="LLM Fallback Manager (Async)")
+@trace_llm(name="LLM Fallback Manager (Async)")
 async def acompletion_with_fallback(prompt: str, fast_mode: bool = False) -> str:
     """
     Attempts to get a completion with automatic fallback.

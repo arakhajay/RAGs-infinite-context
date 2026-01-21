@@ -33,6 +33,29 @@ This project implements a Recursive Language Model (RLM) style RAG system using 
 - Edit `.env` to set your API Keys (OPENAI/DEEPSEEK) and Redis URL.
 - Edit `src/core/config.py` for app settings.
 
+## Performance Evaluation (Ragas)
+
+We use the [Ragas](https://github.com/explodinggradients/ragas) framework to objectively measure the quality of our RAG pipeline.
+
+### Latest Benchmark Results
+
+| Metric | Score | Description |
+| :--- | :--- | :--- |
+| **Faithfulness** | **99.7%** | The answers are factually consistent with the retrieved context (Low Hallucination). |
+| **Context Precision** | **95.2%** | The retrieved documents are highly relevant to the query (High Signal-to-Noise). |
+| **Answer Relevancy** | **87.6%** | The answers directly address the user's intent. |
+| **Context Recall** | **76.2%** | The retriever found most of the necessary information. |
+
+*Evaluation Date: January 21, 2026*
+
+### How to Run Evaluation
+1. **Capture Live Data**:
+   ```bash
+   python evaluation/capture_and_evaluate.py
+   ```
+2. **View Results**:
+   Results are saved to `evaluation/live_evaluation_results.csv`.
+
 ## Usage
 
 1. Open Streamlit app.

@@ -5,10 +5,12 @@ from fastapi import UploadFile
 from llama_index.core import SimpleDirectoryReader, VectorStoreIndex
 from src.core.vector_store import get_storage_context, invalidate_cache
 from src.core.config import settings
+from src.core.tracing import trace_chain
 
 UPLOAD_DIR = Path("data/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+@trace_chain(name="Ingestion: Process Upload")
 async def process_upload(file: UploadFile):
     # Save file locally
     file_path = UPLOAD_DIR / file.filename

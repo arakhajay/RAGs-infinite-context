@@ -6,6 +6,7 @@ from src.core.vector_store import get_index
 from llama_index.core import Document
 from datetime import datetime
 from src.core.llm_manager import acompletion_with_fallback
+from src.core.tracing import trace_tool, trace_chain
 
 # --- Helpers ---
 
@@ -18,6 +19,7 @@ def get_encoder():
         _encoder = tiktoken.get_encoding("cl100k_base")
     return _encoder
 
+@trace_tool(name="Memory: Calculate Token Usage")
 def calculate_token_usage(messages: List[Dict]) -> int:
     """Calculate total tokens used by a list of messages."""
     encoder = get_encoder()
@@ -57,6 +59,7 @@ def chunk_messages(messages: List[Dict], max_tokens: int = 2000) -> List[List[Di
 
 from src.core.summarizer import recursive_summarize
 
+@trace_chain(name="Memory: Summarize Chat History")
 async def summarize_chat_history(messages: List[Dict]) -> str:
     """
     Summarizes chat history using the shared recursive summarizer.
@@ -73,6 +76,7 @@ def _format_history(messages: List[Dict]) -> str:
         text += f"{role.upper()}: {content}\n"
     return text
 
+@trace_chain(name="Memory: Archive to Vector Store")
 async def archive_chat_to_vector_store(messages: List[Dict]) -> str:
     """
     Summarizes history, checks for duplicates, and indexes in Vector DB.

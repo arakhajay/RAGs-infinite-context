@@ -1,6 +1,7 @@
 import tiktoken
 from typing import List
 from src.core.llm_manager import acompletion_with_fallback
+from src.core.tracing import trace_chain, trace_llm
 
 # --- Token Accounting ---
 
@@ -34,6 +35,7 @@ def chunk_text(text: str, max_tokens: int = 4000) -> List[str]:
 
 # --- Core Recursive Logic ---
 
+@trace_chain(name="Summarizer: Recursive Summarize")
 async def recursive_summarize(text: str, context_label: str = "general content", max_tokens_final: int = 6000) -> str:
     """
     Recursively summarizes text using Map-Reduce if it exceeds a safe token threshold.
@@ -80,6 +82,7 @@ async def recursive_summarize(text: str, context_label: str = "general content",
         final_summary = await _call_llm_summarize(combined_summaries, f"combined summaries of {context_label}")
         return final_summary
 
+@trace_llm(name="Summarizer: LLM Call")
 async def _call_llm_summarize(text: str, context: str) -> str:
     """Internal helper to call LLM for summarization."""
     # Safety cap for text sent to LLM (should be handled by chunking, but safe-guard)

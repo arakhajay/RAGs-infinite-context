@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from typing import List, Optional
 from src.core.models import init_models
 from src.core.timing import TimingContext, Timer, print_timing_summary
+from src.core.tracing import trace_chain, trace_tool
 import time
 
 # Initialize models (Embeddings, etc.)
@@ -37,13 +38,18 @@ def root():
     return {"message": "Welcome to RLM RAG System API"}
 
 @app.post(f"{settings.API_V1_STR}/chat", response_model=ChatResponse)
+@trace_chain(name="API: Chat Endpoint")
 async def chat_endpoint(request: ChatRequest):
     from src.core.rlm_engine import run_rlm_query
     try:
-        response_text = await run_rlm_query(request.query, request.session_id, request.history)
+        result = await run_rlm_query(request.query, request.session_id, request.history)
+        response_text = result["answer"]
+        # Use a snippet of context as source for now, or "Simulated Source"
+        context_snippet = result["context"][:200] + "..." if result["context"] else "No context"
+        
         return ChatResponse(
             response=response_text,
-            sources=["Simulated Source"] # Connect real sources later
+            sources=[context_snippet] 
         )
     except Exception as e:
         import traceback
@@ -52,6 +58,7 @@ async def chat_endpoint(request: ChatRequest):
         raise HTTPException(status_code=500, detail=f"Internal Server Error: {str(e)}")
 
 @app.post(f"{settings.API_V1_STR}/ingest")
+@trace_tool(name="API: Ingest File")
 async def ingest_file(file: UploadFile = File(...)):
     from src.core.ingestion import process_upload
     try:
@@ -64,6 +71,7 @@ class MemoryRequest(BaseModel):
     messages: List[dict]
 
 @app.post(f"{settings.API_V1_STR}/memory/consolidate")
+@trace_chain(name="API: Memory Consolidation")
 async def consolidate_memory(request: MemoryRequest):
     from src.core.memory import archive_chat_to_vector_store
     try:

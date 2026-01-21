@@ -1,0 +1,3 @@
+user_input,retrieved_contexts,response,reference,faithfulness,answer_relevancy,context_precision,context_recall
+What is the primary function of the RLM engine?,"['RLM engine is responsible for reasoning...', 'Memory management is key component...']",The RLM engine handles reasoning and memory management.,"The RLM engine manages reasoning, logic, and memory for the agent.",0.5,,0.9999999999,1.0
+How does the context window work?,['The context window defines the maximum tokens...'],It limits the amount of token history used for generation.,The context window restricts the input size to the model's limit.,1.0,,0.0,0.0

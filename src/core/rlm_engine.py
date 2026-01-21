@@ -6,6 +6,7 @@ from src.core.vector_store import get_cached_index  # Use cached version for spe
 import redis
 from src.core.config import settings
 from src.core.timing import TimingContext, Timer, AsyncTimer, timed, async_timed
+from src.core.tracing import trace_chain, trace_cache, trace_retriever, traceable
 import time
 
 # Initialize Redis (same as before)
@@ -47,6 +48,7 @@ class RLMState(TypedDict):
 memory_cache = {}
 
 
+@trace_cache(name="RLM: Check Cache")
 @timed("cache_check")
 def check_cache_node(state: RLMState):
     log_trace("Entering check_cache_node")
@@ -75,6 +77,7 @@ def check_cache_node(state: RLMState):
 from src.core.summarizer import recursive_summarize, calculate_token_count
 
 
+@trace_retriever(name="RLM: Retrieve Documents")
 @async_timed("vector_retrieval")
 async def retrieve_node(state: RLMState):
     log_trace("Entering retrieve_node")
@@ -123,6 +126,7 @@ async def retrieve_node(state: RLMState):
     return {"context": new_context}
 
 
+@trace_chain(name="RLM: Reasoning")
 @timed("reasoning")
 def reason_node(state: RLMState):
     log_trace("Entering reason_node")
@@ -168,6 +172,7 @@ def reason_node(state: RLMState):
     return {"current_answer": answer, "iteration": iteration + 1}
 
 
+@traceable(name="RLM: Convergence Check", run_type="chain")
 def convergence_check(state: RLMState):
     # Check iterations (keeping original logic)
     if state["iteration"] >= 2:
@@ -219,6 +224,7 @@ workflow.add_conditional_edges(
 app = workflow.compile()
 
 
+@trace_chain(name="RLM: Full Query Pipeline")
 async def run_rlm_query(query: str, session_id: str, chat_history: List[Dict] = []):
     """Main entry point with timing instrumentation."""
     # Start timing
@@ -249,7 +255,10 @@ async def run_rlm_query(query: str, session_id: str, chat_history: List[Dict] = 
                 except:
                     pass
         
-        return answer
+        return {
+            "answer": answer,
+            "context": result.get("context", "")
+        }
         
     finally:
         # Print timing report
